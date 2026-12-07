@@ -3,8 +3,9 @@
  * Admin-ajax endpoints backing the settings screen: filter metadata for the
  * sources picker, location autocomplete, and the connection test.
  *
- * All three are admin-only conveniences — the sync path never touches them —
- * and every handler requires manage_options plus the jobo_admin nonce.
+ * All of them are admin-only conveniences — the sync path never touches them.
+ * Every handler starts by checking the jobo_admin nonce and then the
+ * manage_options capability, before it reads anything from the request.
  *
  * @package Jobo_Jobs
  */
@@ -35,18 +36,14 @@ class Jobo_Ajax {
 	}
 
 	/**
-	 * Capability plus nonce gate shared by every handler. Ends the request
-	 * on failure, so callers can assume a vetted admin afterwards.
+	 * The answer to a request from a user who may not manage the site's
+	 * options. Ends the request.
 	 */
-	private static function guard(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error(
-				array( 'message' => __( 'You do not have permission to do that.', 'career-site-jobs' ) ),
-				403
-			);
-		}
-
-		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+	private static function deny(): void {
+		wp_send_json_error(
+			array( 'message' => __( 'You do not have permission to do that.', 'jobo-job-board' ) ),
+			403
+		);
 	}
 
 	/**
@@ -56,10 +53,11 @@ class Jobo_Ajax {
 	 * result is cached in a transient; pass refresh=1 to bypass the cache.
 	 */
 	public static function handle_filter_options(): void {
-		self::guard();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			self::deny();
+		}
 
-		// Nonce is verified in guard(); the sniff cannot see across the call.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$refresh = ! empty( $_POST['refresh'] );
 
 		if ( ! $refresh ) {
@@ -72,7 +70,7 @@ class Jobo_Ajax {
 		$api_key = (string) Jobo_Settings::value( 'api_key', '' );
 		if ( '' === $api_key ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Connect this site to Jobo first, then the source list can load.', 'career-site-jobs' ) ),
+				array( 'message' => __( 'Connect this site to Jobo first, then the source list can load.', 'jobo-job-board' ) ),
 				400
 			);
 		}
@@ -159,10 +157,11 @@ class Jobo_Ajax {
 	 * an empty success so the field still takes a typed domain or name.
 	 */
 	public static function handle_suggest_companies(): void {
-		self::guard();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			self::deny();
+		}
 
-		// Nonce is verified in guard(); the sniff cannot see across the call.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$q = isset( $_POST['q'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['q'] ) ) ) : '';
 
 		$api_key = (string) Jobo_Settings::value( 'api_key', '' );
@@ -231,7 +230,10 @@ class Jobo_Ajax {
 	 * leaves the pickers showing what is already saved.
 	 */
 	public static function handle_occupations(): void {
-		self::guard();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			self::deny();
+		}
 
 		$cached = get_transient( self::OCCUPATIONS_TRANSIENT );
 		if ( is_array( $cached ) ) {
@@ -296,10 +298,11 @@ class Jobo_Ajax {
 	 * instead of surfacing an error the admin cannot act on.
 	 */
 	public static function handle_suggest_locations(): void {
-		self::guard();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			self::deny();
+		}
 
-		// Nonce is verified in guard(); the sniff cannot see across the call.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$q = isset( $_POST['q'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['q'] ) ) ) : '';
 
 		if ( strlen( $q ) < 2 ) {
@@ -342,24 +345,25 @@ class Jobo_Ajax {
 	 * offers (page_size=1) and never echoes the key back in any response.
 	 */
 	public static function handle_test_connection(): void {
-		self::guard();
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			self::deny();
+		}
 
-		// Nonce is verified in guard(); the sniff cannot see across the call.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$submitted = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['key'] ) ) : '';
 		$saved     = (string) Jobo_Settings::value( 'api_key', '' );
 		$key       = self::resolve_test_key( $submitted, $saved );
 
 		if ( '' === $key ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Enter an API key first.', 'career-site-jobs' ) ),
+				array( 'message' => __( 'Enter an API key first.', 'jobo-job-board' ) ),
 				400
 			);
 		}
 
 		if ( ! Jobo_Client::is_valid_key_format( $key ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'That does not look like a Jobo API key. Keys begin with jbe_live_ or jbe_test_ and are 74 characters long.', 'career-site-jobs' ) ),
+				array( 'message' => __( 'That does not look like a Jobo API key. Keys begin with jbe_live_ or jbe_test_ and are 74 characters long.', 'jobo-job-board' ) ),
 				400
 			);
 		}
@@ -386,7 +390,7 @@ class Jobo_Ajax {
 		wp_send_json_success(
 			array(
 				'ok'              => true,
-				'message'         => __( 'Connected.', 'career-site-jobs' ),
+				'message'         => __( 'Connected.', 'jobo-job-board' ),
 				'credits_balance' => isset( $usage['credits_balance'] ) ? $usage['credits_balance'] : null,
 				'quota_limit'     => isset( $usage['quota_limit'] ) ? $usage['quota_limit'] : null,
 				'quota_remaining' => isset( $usage['quota_remaining'] ) ? $usage['quota_remaining'] : null,

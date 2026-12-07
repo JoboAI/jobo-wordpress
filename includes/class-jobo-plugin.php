@@ -14,6 +14,9 @@ class Jobo_Plugin {
 	const ACTION_SYNC_NOW = 'jobo_jobs_sync_now';
 	const ACTION_RESYNC   = 'jobo_jobs_full_resync';
 
+	/** The settings screen's page slug, under Settings. */
+	const PAGE_SLUG = 'jobo-job-board';
+
 	/** @var Jobo_State */
 	private $state;
 
@@ -78,10 +81,10 @@ class Jobo_Plugin {
 
 	public function add_settings_page(): void {
 		$hook = add_options_page(
-			__( 'Jobo Jobs', 'career-site-jobs' ),
-			__( 'Jobo Jobs', 'career-site-jobs' ),
+			__( 'Jobo Jobs', 'jobo-job-board' ),
+			__( 'Jobo Jobs', 'jobo-job-board' ),
 			'manage_options',
-			'career-site-jobs',
+			self::PAGE_SLUG,
 			array( $this, 'render_settings_page' )
 		);
 
@@ -138,17 +141,17 @@ class Jobo_Plugin {
 				array_values( Jobo_Settings::LANGUAGES )
 			),
 			'i18n'           => array(
-				'locationsPlaceholder' => __( 'Search for a city, region or country', 'career-site-jobs' ),
-				'locationsAriaLabel'   => __( 'Locations', 'career-site-jobs' ),
-				'sourcesPlaceholder'   => __( 'Type to filter sources, for example greenhouse', 'career-site-jobs' ),
-				'sourcesAriaLabel'     => __( 'Sources', 'career-site-jobs' ),
-				'noMatches'            => __( 'No matches', 'career-site-jobs' ),
-				'connected'            => __( 'Connected', 'career-site-jobs' ),
+				'locationsPlaceholder' => __( 'Search for a city, region or country', 'jobo-job-board' ),
+				'locationsAriaLabel'   => __( 'Locations', 'jobo-job-board' ),
+				'sourcesPlaceholder'   => __( 'Type to filter sources, for example greenhouse', 'jobo-job-board' ),
+				'sourcesAriaLabel'     => __( 'Sources', 'jobo-job-board' ),
+				'noMatches'            => __( 'No matches', 'jobo-job-board' ),
+				'connected'            => __( 'Connected', 'jobo-job-board' ),
 				/* translators: 1: wallet balance in dollars, 2: credit count. */
-				'connectedCredits'     => __( 'Connected — wallet balance $%1$s (%2$s credits)', 'career-site-jobs' ),
-				'connectionFailed'     => __( 'The connection test failed.', 'career-site-jobs' ),
+				'connectedCredits'     => __( 'Connected — wallet balance $%1$s (%2$s credits)', 'jobo-job-board' ),
+				'connectionFailed'     => __( 'The connection test failed.', 'jobo-job-board' ),
 				/* translators: %d: HTTP status code. */
-				'requestFailed'        => __( 'The request failed (HTTP %d).', 'career-site-jobs' ),
+				'requestFailed'        => __( 'The request failed (HTTP %d).', 'jobo-job-board' ),
 			),
 		);
 
@@ -157,10 +160,14 @@ class Jobo_Plugin {
 
 	/**
 	 * "Sync now": an explicit request, so it runs whether or not scheduled
-	 * sync is on.
+	 * sync is on. Like every action this plugin handles, it checks its nonce
+	 * and the manage_options capability before doing anything.
 	 */
 	public function handle_sync_now(): void {
-		$this->guard( self::ACTION_SYNC_NOW );
+		check_admin_referer( self::ACTION_SYNC_NOW );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'jobo-job-board' ) );
+		}
 
 		$summary = $this->sync->run( true );
 
@@ -179,7 +186,10 @@ class Jobo_Plugin {
 	 * so it cannot pull the cursor from under a run already in progress.
 	 */
 	public function handle_full_resync(): void {
-		$this->guard( self::ACTION_RESYNC );
+		check_admin_referer( self::ACTION_RESYNC );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'jobo-job-board' ) );
+		}
 
 		$summary = $this->sync->run( true, true );
 
@@ -209,26 +219,22 @@ class Jobo_Plugin {
 	}
 
 	/**
-	 * Capability plus nonce check for the admin-post actions.
+	 * Back to the settings screen, which shows the outcome once.
+	 *
+	 * @param array<string,int> $counts Jobs created, updated and expired.
 	 */
-	private function guard( string $action ): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do that.', 'career-site-jobs' ) );
-		}
-		check_admin_referer( $action );
+	private function redirect_back( string $result, array $counts = array() ): void {
+		Jobo_Admin_Notices::remember_result( get_current_user_id(), $result, $counts );
+
+		wp_safe_redirect( self::settings_url() );
+		exit;
 	}
 
 	/**
-	 * @param array<string,int> $args Extra query args for the notice.
+	 * The address of the settings screen.
 	 */
-	private function redirect_back( string $result, array $args = array() ): void {
-		wp_safe_redirect(
-			add_query_arg(
-				array_merge( array( 'jobo_result' => $result ), $args ),
-				admin_url( 'options-general.php?page=career-site-jobs' )
-			)
-		);
-		exit;
+	public static function settings_url(): string {
+		return admin_url( 'options-general.php?page=' . self::PAGE_SLUG );
 	}
 
 	public function render_settings_page(): void {
@@ -246,6 +252,10 @@ class Jobo_Plugin {
 		// the message of a sign-in that just failed.
 		$connection   = Jobo_OAuth::status();
 		$signin_error = Jobo_OAuth::take_notice( get_current_user_id() );
+
+		// The outcome of the action this admin just ran, if any. It is kept on
+		// this site for that user, not passed in the address.
+		$outcome = Jobo_Admin_Notices::take_result( get_current_user_id() );
 
 		require JOBO_JOBS_DIR . 'views/settings-page.php';
 	}

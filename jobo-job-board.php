@@ -1,16 +1,16 @@
 <?php
 /**
- * Plugin Name:       Job Board & Career Site Jobs – Jobo
+ * Plugin Name:       Jobo – Job Board & Career Site Jobs
  * Plugin URI:        https://jobo.world/integrations/wordpress
  * Description:       Fill your job board automatically with career site jobs from 200+ ATS platforms. Incremental sync keeps listings fresh and expires them when they close.
- * Version:           0.4.0
+ * Version:           0.4.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Jobo
  * Author URI:        https://jobo.world
  * License:           MIT
  * License URI:       https://opensource.org/licenses/MIT
- * Text Domain:       career-site-jobs
+ * Text Domain:       jobo-job-board
  *
  * @package Jobo_Jobs
  */
@@ -19,7 +19,7 @@ declare( strict_types = 1 );
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'JOBO_JOBS_VERSION', '0.4.0' );
+define( 'JOBO_JOBS_VERSION', '0.4.1' );
 define( 'JOBO_JOBS_FILE', __FILE__ );
 define( 'JOBO_JOBS_DIR', plugin_dir_path( __FILE__ ) );
 

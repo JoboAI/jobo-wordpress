@@ -110,14 +110,15 @@ class Jobo_OAuth {
 	 * a fresh `state` and PKCE verifier for that user, and build the address to
 	 * send their browser to.
 	 *
-	 * @param int $user_id The admin signing in.
+	 * @param int $user_id The admin signing in, who must be the current user:
+	 *                     the nonce inside `state` is theirs.
 	 * @return string|WP_Error The authorization URL, or why the sign-in cannot start.
 	 */
 	public static function begin( int $user_id ) {
 		if ( ! self::is_available() ) {
 			return new WP_Error(
 				'jobo_oauth_unavailable',
-				__( 'Sign in with Jobo needs a site served over HTTPS. Use an API key instead.', 'career-site-jobs' )
+				__( 'Sign in with Jobo needs a site served over HTTPS. Use an API key instead.', 'jobo-job-board' )
 			);
 		}
 
@@ -128,12 +129,15 @@ class Jobo_OAuth {
 		}
 
 		try {
-			$state    = self::random_token( 32 );
+			// `state` is this sign-in's secret, followed by a WordPress nonce
+			// for the return. Jobo sends the whole value back unchanged, which
+			// is how handle_callback() gets a nonce to check.
+			$state    = self::random_token( 32 ) . '.' . wp_create_nonce( self::ACTION_CALLBACK );
 			$verifier = self::random_token( 48 );
 		} catch ( Exception $e ) {
 			return new WP_Error(
 				'jobo_oauth_random',
-				__( 'This server could not create a secure sign-in request. Use an API key instead.', 'career-site-jobs' )
+				__( 'This server could not create a secure sign-in request. Use an API key instead.', 'jobo-job-board' )
 			);
 		}
 
@@ -180,7 +184,7 @@ class Jobo_OAuth {
 		if ( ! is_array( $pending ) || empty( $pending['state'] ) || empty( $pending['verifier'] ) || empty( $pending['client_id'] ) || empty( $pending['redirect_uri'] ) ) {
 			return new WP_Error(
 				'jobo_oauth_expired',
-				__( 'The sign-in expired. Start again from this page.', 'career-site-jobs' )
+				__( 'The sign-in expired. Start again from this page.', 'jobo-job-board' )
 			);
 		}
 
@@ -190,7 +194,7 @@ class Jobo_OAuth {
 			// able to cancel the real one.
 			return new WP_Error(
 				'jobo_oauth_state',
-				__( 'The sign-in could not be verified. Start again from this page.', 'career-site-jobs' )
+				__( 'The sign-in could not be verified. Start again from this page.', 'jobo-job-board' )
 			);
 		}
 
@@ -201,7 +205,7 @@ class Jobo_OAuth {
 			$description = self::clean_message( (string) ( $params['error_description'] ?? '' ) );
 			return new WP_Error(
 				'jobo_oauth_denied',
-				'' !== $description ? $description : __( 'The sign-in was not approved.', 'career-site-jobs' )
+				'' !== $description ? $description : __( 'The sign-in was not approved.', 'jobo-job-board' )
 			);
 		}
 
@@ -209,7 +213,7 @@ class Jobo_OAuth {
 		if ( '' === $code ) {
 			return new WP_Error(
 				'jobo_oauth_no_code',
-				__( 'Jobo did not return an authorization code. Start again from this page.', 'career-site-jobs' )
+				__( 'Jobo did not return an authorization code. Start again from this page.', 'jobo-job-board' )
 			);
 		}
 
@@ -236,7 +240,7 @@ class Jobo_OAuth {
 				'jobo_oauth_token',
 				sprintf(
 					/* translators: %s: the connection error reported by WordPress. */
-					__( 'Could not reach Jobo to finish the sign-in: %s', 'career-site-jobs' ),
+					__( 'Could not reach Jobo to finish the sign-in: %s', 'jobo-job-board' ),
 					self::clean_message( $response->get_error_message() )
 				)
 			);
@@ -250,7 +254,7 @@ class Jobo_OAuth {
 			$description = self::error_description( $decoded );
 			if ( '' === $description ) {
 				/* translators: %d: HTTP status code. */
-				$description = sprintf( __( 'Jobo did not finish the sign-in (HTTP %d).', 'career-site-jobs' ), $status );
+				$description = sprintf( __( 'Jobo did not finish the sign-in (HTTP %d).', 'jobo-job-board' ), $status );
 			}
 			return new WP_Error( 'jobo_oauth_token', $description );
 		}
@@ -262,7 +266,7 @@ class Jobo_OAuth {
 		if ( ! Jobo_Client::is_valid_key_format( $api_key ) || ! Jobo_Settings::save_api_key( $api_key ) ) {
 			return new WP_Error(
 				'jobo_oauth_token',
-				__( 'Jobo did not return an API key. Start again from this page.', 'career-site-jobs' )
+				__( 'Jobo did not return an API key. Start again from this page.', 'jobo-job-board' )
 			);
 		}
 
@@ -362,7 +366,10 @@ class Jobo_OAuth {
 	}
 
 	public static function handle_start(): void {
-		self::guard( self::ACTION_START );
+		check_admin_referer( self::ACTION_START );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'jobo-job-board' ) );
+		}
 
 		$url = self::begin( get_current_user_id() );
 		if ( is_wp_error( $url ) ) {
@@ -380,21 +387,32 @@ class Jobo_OAuth {
 
 	public static function handle_callback(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do that.', 'career-site-jobs' ) );
+			wp_die( esc_html__( 'You do not have permission to do that.', 'jobo-job-board' ) );
 		}
 
-		// Jobo sends the browser here, so the request cannot carry a WordPress
-		// nonce. `state` does that job: complete() only accepts the value this
-		// user was given when they started, compared with hash_equals().
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		// Jobo sends the browser here with the `state` this admin's sign-in
+		// started with, and that value ends in a WordPress nonce (see begin()).
+		// Nothing else in the request is read until the nonce checks out.
+		if ( ! isset( $_GET['state'] ) || ! wp_verify_nonce( self::nonce_in_state( sanitize_text_field( wp_unslash( $_GET['state'] ) ) ), self::ACTION_CALLBACK ) ) {
+			self::fail(
+				new WP_Error(
+					'jobo_oauth_state',
+					__( 'The sign-in could not be verified. Start again from this page.', 'jobo-job-board' )
+				)
+			);
+			return; // Unreachable; fail() redirects and exits.
+		}
+
 		$params = array(
-			'state'             => isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '',
+			'state'             => sanitize_text_field( wp_unslash( $_GET['state'] ) ),
 			'code'              => isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : '',
 			'error'             => isset( $_GET['error'] ) ? sanitize_key( wp_unslash( $_GET['error'] ) ) : '',
 			'error_description' => isset( $_GET['error_description'] ) ? sanitize_text_field( wp_unslash( $_GET['error_description'] ) ) : '',
 		);
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
+		// The nonce says the return belongs to this admin's session. complete()
+		// then checks the whole `state` against the one sign-in this user has
+		// in progress, with hash_equals().
 		$result = self::complete( get_current_user_id(), $params );
 		if ( is_wp_error( $result ) ) {
 			self::fail( $result );
@@ -405,7 +423,10 @@ class Jobo_OAuth {
 	}
 
 	public static function handle_disconnect(): void {
-		self::guard( self::ACTION_DISCONNECT );
+		check_admin_referer( self::ACTION_DISCONNECT );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to do that.', 'jobo-job-board' ) );
+		}
 
 		// 'disconnected_here': the key is gone from this site but Jobo could not
 		// be told, so the settings screen says where to finish.
@@ -413,14 +434,13 @@ class Jobo_OAuth {
 	}
 
 	/**
-	 * Capability plus nonce check for the actions an admin starts from the
-	 * settings screen.
+	 * The WordPress nonce at the end of a `state` value: what follows its last
+	 * dot. Empty when there is none, which no nonce check accepts.
 	 */
-	private static function guard( string $action ): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to do that.', 'career-site-jobs' ) );
-		}
-		check_admin_referer( $action );
+	public static function nonce_in_state( string $state ): string {
+		$dot = strrpos( $state, '.' );
+
+		return false === $dot ? '' : substr( $state, $dot + 1 );
 	}
 
 	/**
@@ -435,12 +455,9 @@ class Jobo_OAuth {
 	}
 
 	private static function redirect_to_settings( string $result ): void {
-		wp_safe_redirect(
-			add_query_arg(
-				array( 'jobo_result' => $result ),
-				admin_url( 'options-general.php?page=career-site-jobs' )
-			)
-		);
+		Jobo_Admin_Notices::remember_result( get_current_user_id(), $result );
+
+		wp_safe_redirect( Jobo_Plugin::settings_url() );
 		exit;
 	}
 
@@ -477,7 +494,7 @@ class Jobo_OAuth {
 				'jobo_oauth_register',
 				sprintf(
 					/* translators: %s: the connection error reported by WordPress. */
-					__( 'Could not reach Jobo to register this site: %s', 'career-site-jobs' ),
+					__( 'Could not reach Jobo to register this site: %s', 'jobo-job-board' ),
 					self::clean_message( $response->get_error_message() )
 				)
 			);
@@ -493,7 +510,7 @@ class Jobo_OAuth {
 			$description = self::error_description( $decoded );
 			if ( '' === $description ) {
 				/* translators: %d: HTTP status code. */
-				$description = sprintf( __( 'Jobo did not register this site (HTTP %d).', 'career-site-jobs' ), $status );
+				$description = sprintf( __( 'Jobo did not register this site (HTTP %d).', 'jobo-job-board' ), $status );
 			}
 			return new WP_Error( 'jobo_oauth_register', $description );
 		}

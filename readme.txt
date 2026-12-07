@@ -1,10 +1,10 @@
-=== Job Board & Career Site Jobs – Jobo ===
+=== Jobo – Job Board & Career Site Jobs ===
 Contributors: joboai
 Tags: job board, job listings, career site, jobs, recruitment
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -12,7 +12,7 @@ Fill your job board automatically from millions of live jobs across 200+ ATS pla
 
 == Description ==
 
-**Job Board & Career Site Jobs** keeps a WordPress job board stocked without anyone posting jobs by hand. It pulls live listings from Jobo's index of millions of jobs — sourced directly from employer career sites and 200+ applicant tracking systems including Greenhouse, Lever, Workday, Ashby, SmartRecruiters and BambooHR — and keeps them current on a schedule.
+**Jobo** keeps a WordPress job board stocked without anyone posting jobs by hand. It pulls live listings from Jobo's index of millions of jobs — sourced directly from employer career sites and 200+ applicant tracking systems including Greenhouse, Lever, Workday, Ashby, SmartRecruiters and BambooHR — and keeps them current on a schedule.
 
 Works with **WP Job Manager** out of the box, writing the same fields your theme already renders. No WP Job Manager? The plugin ships its own job post type, with an apply link and JobPosting structured data on each listing, so it works on any site.
 
@@ -107,6 +107,11 @@ Jobo's [terms of service](https://jobo.world/terms) and [privacy policy](https:/
 
 == Changelog ==
 
+= 0.4.1 =
+* Renamed to Jobo – Job Board & Career Site Jobs.
+* The result of a sync or a sign-in is kept on your site, not passed in the page address.
+* Returning from Sign in with Jobo is also checked with a WordPress nonce.
+
 = 0.4.0 =
 * New: **Scheduled sync** switch, off on a new site so nothing is imported before you choose filters. A site that has synced keeps syncing.
 * New: built-in Jobs listings show company, location, salary and an apply link, and carry JobPosting structured data.
@@ -126,14 +131,7 @@ Jobo's [terms of service](https://jobo.world/terms) and [privacy policy](https:/
 * New: Sign in with Jobo. Approve the connection in your Jobo account; there is no API key to paste. Needs HTTPS. Pasting a key still works.
 * The settings screen shows the connected account, with a **Disconnect** button that revokes the site's key.
 
-= 0.2.0 =
-* New company, occupation, category, language and industry filters, and an Exclude section.
-* Job descriptions are imported as HTML instead of Markdown.
-
-= 0.1.0 =
-* Initial release.
-
 == Upgrade Notice ==
 
-= 0.4.0 =
-Adds a Scheduled sync switch (on for a site that has synced) and listing pages for the built-in post type.
+= 0.4.1 =
+New name: Jobo – Job Board & Career Site Jobs. Syncing works as before.

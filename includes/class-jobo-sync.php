@@ -146,14 +146,14 @@ class Jobo_Sync {
 		if ( '' === $settings['api_key'] ) {
 			$summary['status']  = 'skipped';
 			$summary['reason']  = 'no_key';
-			$summary['message'] = __( 'No API key configured.', 'career-site-jobs' );
+			$summary['message'] = __( 'No API key configured.', 'jobo-job-board' );
 			return $summary;
 		}
 
 		if ( ! $manual && empty( $settings['sync_enabled'] ) ) {
 			$summary['status']  = 'skipped';
 			$summary['reason']  = 'disabled';
-			$summary['message'] = __( 'Scheduled sync is off. Choose which jobs to import, then turn on scheduled sync in Settings → Jobo Jobs.', 'career-site-jobs' );
+			$summary['message'] = __( 'Scheduled sync is off. Choose which jobs to import, then turn on scheduled sync in Settings → Jobo Jobs.', 'jobo-job-board' );
 			return $summary;
 		}
 
@@ -161,7 +161,7 @@ class Jobo_Sync {
 		if ( 0 === $lock ) {
 			$summary['status']  = 'skipped';
 			$summary['reason']  = 'locked';
-			$summary['message'] = __( 'Another sync is already running. Try again in a few minutes.', 'career-site-jobs' );
+			$summary['message'] = __( 'Another sync is already running. Try again in a few minutes.', 'jobo-job-board' );
 			return $summary;
 		}
 
@@ -205,7 +205,7 @@ class Jobo_Sync {
 			// upserts are idempotent so nothing is duplicated.
 			$this->state->reset_cursor();
 			$summary['status']  = 'restart';
-			$summary['message'] = __( 'The feed cursor expired. The next scheduled sync starts the scan again.', 'career-site-jobs' );
+			$summary['message'] = __( 'The feed cursor expired. The next scheduled sync starts the scan again.', 'jobo-job-board' );
 			$this->state->record_error( $summary['message'] );
 		} catch ( Jobo_Insufficient_Credits_Exception $e ) {
 			$summary['status']  = 'payment_required';

@@ -47,7 +47,7 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 	}
 
 	public function get_label(): string {
-		return __( 'Jobo Jobs (built-in)', 'career-site-jobs' );
+		return __( 'Jobo Jobs (built-in)', 'jobo-job-board' );
 	}
 
 	public function is_available(): bool {
@@ -67,9 +67,9 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 			self::POST_TYPE,
 			array(
 				'labels'       => array(
-					'name'          => __( 'Jobs', 'career-site-jobs' ),
-					'singular_name' => __( 'Job', 'career-site-jobs' ),
-					'menu_name'     => __( 'Jobs', 'career-site-jobs' ),
+					'name'          => __( 'Jobs', 'jobo-job-board' ),
+					'singular_name' => __( 'Job', 'jobo-job-board' ),
+					'menu_name'     => __( 'Jobs', 'jobo-job-board' ),
 				),
 				'public'       => true,
 				'has_archive'  => true,
@@ -256,10 +256,10 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 
 		$rows = array_filter(
 			array(
-				__( 'Company', 'career-site-jobs' )         => (string) ( $fields['company_name'] ?? '' ),
-				__( 'Location', 'career-site-jobs' )        => $location,
-				__( 'Employment type', 'career-site-jobs' ) => (string) ( $fields['employment_type'] ?? '' ),
-				__( 'Salary', 'career-site-jobs' )          => self::format_salary( $fields ),
+				__( 'Company', 'jobo-job-board' )         => (string) ( $fields['company_name'] ?? '' ),
+				__( 'Location', 'jobo-job-board' )        => $location,
+				__( 'Employment type', 'jobo-job-board' ) => (string) ( $fields['employment_type'] ?? '' ),
+				__( 'Salary', 'jobo-job-board' )          => self::format_salary( $fields ),
 			),
 			'strlen'
 		);
@@ -282,11 +282,11 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 		}
 
 		if ( $closed ) {
-			$html .= '<p class="jobo-job-closed">' . esc_html__( 'This job is no longer open.', 'career-site-jobs' ) . '</p>';
+			$html .= '<p class="jobo-job-closed">' . esc_html__( 'This job is no longer open.', 'jobo-job-board' ) . '</p>';
 		} elseif ( '' !== $apply ) {
 			$html .= '<p class="jobo-job-apply"><a class="jobo-job-apply-link" href="' . esc_url( $apply ) . '" target="_blank" rel="nofollow noopener">'
-				. esc_html__( 'Apply for this job', 'career-site-jobs' )
-				. '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'career-site-jobs' ) . '</span></a></p>';
+				. esc_html__( 'Apply for this job', 'jobo-job-board' )
+				. '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'jobo-job-board' ) . '</span></a></p>';
 		}
 
 		return $html . '</div>';
@@ -320,11 +320,11 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 		}
 
 		$periods = array(
-			'hourly'  => __( 'per hour', 'career-site-jobs' ),
-			'daily'   => __( 'per day', 'career-site-jobs' ),
-			'weekly'  => __( 'per week', 'career-site-jobs' ),
-			'monthly' => __( 'per month', 'career-site-jobs' ),
-			'yearly'  => __( 'per year', 'career-site-jobs' ),
+			'hourly'  => __( 'per hour', 'jobo-job-board' ),
+			'daily'   => __( 'per day', 'jobo-job-board' ),
+			'weekly'  => __( 'per week', 'jobo-job-board' ),
+			'monthly' => __( 'per month', 'jobo-job-board' ),
+			'yearly'  => __( 'per year', 'jobo-job-board' ),
 		);
 		$period  = strtolower( (string) ( $fields['salary_period'] ?? '' ) );
 
