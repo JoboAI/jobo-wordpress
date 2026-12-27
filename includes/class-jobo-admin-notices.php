@@ -97,6 +97,12 @@ class Jobo_Admin_Notices {
 			return;
 		}
 
+		// The settings screen shows the failure itself.
+		$screen = get_current_screen();
+		if ( $screen && 'settings_page_' . Jobo_Plugin::PAGE_SLUG === $screen->id ) {
+			return;
+		}
+
 		$settings_url = Jobo_Plugin::settings_url();
 
 		printf(

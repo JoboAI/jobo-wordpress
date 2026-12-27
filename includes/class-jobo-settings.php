@@ -132,6 +132,75 @@ class Jobo_Settings {
 	}
 
 	/**
+	 * How the settings screen names each closed-vocabulary value. The values
+	 * themselves are the API's and are what is stored and sent.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function choice_labels(): array {
+		return array(
+			// Work models.
+			'remote'           => __( 'Remote', 'jobo-job-board' ),
+			'hybrid'           => __( 'Hybrid', 'jobo-job-board' ),
+			'onsite'           => __( 'On-site', 'jobo-job-board' ),
+			// Employment types.
+			'full-time'        => __( 'Full-time', 'jobo-job-board' ),
+			'part-time'        => __( 'Part-time', 'jobo-job-board' ),
+			'contract'         => __( 'Contract', 'jobo-job-board' ),
+			'internship'       => __( 'Internship', 'jobo-job-board' ),
+			'freelance'        => __( 'Freelance', 'jobo-job-board' ),
+			'temporary'        => __( 'Temporary', 'jobo-job-board' ),
+			// Experience levels.
+			'intern'           => __( 'Intern', 'jobo-job-board' ),
+			'entry'            => __( 'Entry level', 'jobo-job-board' ),
+			'mid'              => __( 'Mid level', 'jobo-job-board' ),
+			'senior'           => __( 'Senior', 'jobo-job-board' ),
+			'lead'             => __( 'Lead', 'jobo-job-board' ),
+			'executive'        => __( 'Executive', 'jobo-job-board' ),
+			// Business models.
+			'b2b'              => __( 'B2B', 'jobo-job-board' ),
+			'b2c'              => __( 'B2C', 'jobo-job-board' ),
+			'b2b2c'            => __( 'B2B2C', 'jobo-job-board' ),
+			'b2g'              => __( 'B2G', 'jobo-job-board' ),
+			'saas'             => __( 'SaaS', 'jobo-job-board' ),
+			'marketplace'      => __( 'Marketplace', 'jobo-job-board' ),
+			'e-commerce'       => __( 'E-commerce', 'jobo-job-board' ),
+			'service-provider' => __( 'Service provider', 'jobo-job-board' ),
+			'hardware'         => __( 'Hardware', 'jobo-job-board' ),
+			'agency'           => __( 'Agency', 'jobo-job-board' ),
+			'nonprofit'        => __( 'Nonprofit', 'jobo-job-board' ),
+			'government'       => __( 'Government', 'jobo-job-board' ),
+			'education'        => __( 'Education', 'jobo-job-board' ),
+			// Company sizes.
+			'1-10'             => __( '1 to 10', 'jobo-job-board' ),
+			'11-50'            => __( '11 to 50', 'jobo-job-board' ),
+			'51-200'           => __( '51 to 200', 'jobo-job-board' ),
+			'201-500'          => __( '201 to 500', 'jobo-job-board' ),
+			'501-1000'         => __( '501 to 1,000', 'jobo-job-board' ),
+			'1001-5000'        => __( '1,001 to 5,000', 'jobo-job-board' ),
+			'5001-10000'       => __( '5,001 to 10,000', 'jobo-job-board' ),
+			'10001+'           => __( 'Over 10,000', 'jobo-job-board' ),
+			// Annual revenue.
+			'under-1m'         => __( 'Under $1M', 'jobo-job-board' ),
+			'1m-10m'           => __( '$1M to $10M', 'jobo-job-board' ),
+			'10m-50m'          => __( '$10M to $50M', 'jobo-job-board' ),
+			'50m-100m'         => __( '$50M to $100M', 'jobo-job-board' ),
+			'100m-200m'        => __( '$100M to $200M', 'jobo-job-board' ),
+			'200m-1b'          => __( '$200M to $1B', 'jobo-job-board' ),
+			'over-1b'          => __( 'Over $1B', 'jobo-job-board' ),
+		);
+	}
+
+	/**
+	 * The name of one value, or the value itself when it has none. Case is
+	 * ignored: the feed writes "Onsite" where the filter takes "onsite".
+	 */
+	public static function choice_label( string $value ): string {
+		$labels = self::choice_labels();
+		return $labels[ strtolower( $value ) ] ?? $value;
+	}
+
+	/**
 	 * Every key defaults to "no filter", so settings saved by an earlier
 	 * version read back unchanged and send the same feed request.
 	 *

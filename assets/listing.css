@@ -1,0 +1,58 @@
+/**
+ * The details block on a job's own page (class-jobo-cpt-target.php).
+ *
+ * This is the site's page, not the plugin's: type and colors are the theme's,
+ * and every selector is wrapped in :where(), which has no specificity, so any
+ * rule a theme or a site has for these classes wins. The apply link carries
+ * wp-element-button, so a block theme draws it as one of its own buttons; the
+ * outline here is what other themes get.
+ */
+:where(.jobo-job-details) {
+	padding-block-start: 1em;
+}
+
+:where(.jobo-job-meta) {
+	display: grid;
+	grid-template-columns: minmax(8em, max-content) minmax(0, 1fr);
+	margin: 0 0 1.5em;
+	border-block-end: 1px solid rgba(127, 127, 127, 0.35);
+}
+
+:where(.jobo-job-meta dt, .jobo-job-meta dd) {
+	margin: 0;
+	padding-block: 0.6em;
+	border-block-start: 1px solid rgba(127, 127, 127, 0.35);
+	overflow-wrap: anywhere;
+}
+
+:where(.jobo-job-meta dt) {
+	padding-inline-end: 1.5em;
+	font-weight: 600;
+}
+
+:where(.jobo-job-apply, .jobo-job-closed) {
+	margin-block: 0;
+}
+
+:where(.jobo-job-apply-link) {
+	display: inline-block;
+	padding: 0.7em 1.4em;
+	border: 1px solid currentColor;
+	text-decoration: none;
+}
+
+@media (max-width: 480px) {
+	:where(.jobo-job-meta) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	:where(.jobo-job-meta dt) {
+		padding-block-end: 0;
+		padding-inline-end: 0;
+	}
+
+	:where(.jobo-job-meta dd) {
+		padding-block-start: 0;
+		border-block-start: 0;
+	}
+}

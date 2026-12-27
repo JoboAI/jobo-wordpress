@@ -29,15 +29,42 @@
 		return typeof i18n[key] === "string" && i18n[key] !== "" ? i18n[key] : fallback;
 	}
 
-	/** "12480" -> "12 480" (non-breaking spaces), matching the PHP side. */
-	function formatNumber(n) {
-		return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+	/** A number as the admin's language writes it, like the PHP side. */
+	function formatNumber(n, decimals) {
+		return Number(n).toLocaleString(document.documentElement.lang || undefined, {
+			minimumFractionDigits: decimals || 0,
+			maximumFractionDigits: decimals || 0,
+		});
 	}
 
-	/** Credits -> "12 500.00"-style dollar figure (1,000 credits = $1.00). */
+	/** Credits -> "12,500.00"-style dollar figure (1,000 credits = $1.00). */
 	function formatDollars(credits) {
-		var parts = (Number(credits) / 1000).toFixed(2).split(".");
-		return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "." + parts[1];
+		return formatNumber(Number(credits) / 1000, 2);
+	}
+
+	/** What an empty list says: without a key nothing could have matched. */
+	function noMatchesText() {
+		return joboAdmin.connected ? t("noMatches", "No matches") : t("connectFirst", "Connect this site to Jobo to see suggestions");
+	}
+
+	/**
+	 * Show the field as loading (is-loading, a spinner) while its suggestions
+	 * are on their way. Counted, because a slow answer can still be out when
+	 * the next request starts.
+	 */
+	function withLoading(mount, fetchSuggestions) {
+		var waiting = 0;
+		function settle() {
+			waiting -= 1;
+			mount.classList.toggle("is-loading", waiting > 0);
+		}
+		return function (query) {
+			waiting += 1;
+			mount.classList.add("is-loading");
+			var request = fetchSuggestions(query);
+			request.then(settle, settle);
+			return request;
+		};
 	}
 
 	/**
@@ -108,6 +135,19 @@
 				return line.length > 0;
 			});
 
+		// In this field a comma is part of a place ("Bavaria, Germany"), where
+		// the shared combobox takes it as the end of an entry. Keep the key from
+		// reaching it, so the comma is simply typed.
+		mount.addEventListener(
+			"keydown",
+			function (event) {
+				if (event.key === ",") {
+					event.stopPropagation();
+				}
+			},
+			true
+		);
+
 		var abortController = null;
 
 		function cleanPart(part) {
@@ -157,11 +197,11 @@
 			debounceMs: 250,
 			placeholder: t("locationsPlaceholder", "Search for a city, region or country"),
 			ariaLabel: t("locationsAriaLabel", "Locations"),
-			noMatchesText: t("noMatches", "No matches"),
+			noMatchesText: noMatchesText(),
 			initialValues: initialLines.map(function (line) {
 				return { label: lineLabel(line), value: line };
 			}),
-			fetchSuggestions: function (query) {
+			fetchSuggestions: withLoading(mount, function (query) {
 				if (abortController) {
 					abortController.abort();
 				}
@@ -184,7 +224,7 @@
 							return item.label !== "";
 						});
 				});
-			},
+			}),
 			onChange: function (values) {
 				// One "City, Region, Country"-ish line per chip, straight into
 				// the real form field so parse_locations() stays untouched.
@@ -261,11 +301,11 @@
 			debounceMs: 100,
 			placeholder: t("sourcesPlaceholder", "Type to filter sources, for example greenhouse"),
 			ariaLabel: t("sourcesAriaLabel", "Sources"),
-			noMatchesText: t("noMatches", "No matches"),
+			noMatchesText: noMatchesText(),
 			initialValues: saved.map(function (key) {
 				return { label: key, value: key };
 			}),
-			fetchSuggestions: function (query) {
+			fetchSuggestions: withLoading(mount, function (query) {
 				var needle = query.toLowerCase();
 				return sourcesPromise
 					.then(function (options) {
@@ -282,7 +322,7 @@
 						// Endpoint down: no suggestions, free text still works.
 						return [];
 					});
-			},
+			}),
 			onChange: function (values) {
 				hidden.value = values
 					.map(function (v) {
@@ -426,14 +466,15 @@
 				debounceMs: kind === "companies" ? 250 : 100,
 				placeholder: mount.getAttribute("data-jobo-placeholder") || "",
 				ariaLabel: mount.getAttribute("data-jobo-label") || kind,
-				noMatchesText: t("noMatches", "No matches"),
+				// Languages come with the page, so they need no connection.
+				noMatchesText: kind === "static:languages" ? t("noMatches", "No matches") : noMatchesText(),
 				initialValues: initialChips(saved, kind),
-				fetchSuggestions: function (query) {
+				fetchSuggestions: withLoading(mount, function (query) {
 					return source.fetch(query).catch(function () {
 						// Endpoint down: no suggestions; free text still works where allowed.
 						return [];
 					});
-				},
+				}),
 				onChange: function (values) {
 					hidden.value = JSON.stringify(
 						values.map(function (v) {
@@ -541,7 +582,45 @@
 		});
 	}
 
+	/* ── Sync now / Resync everything ───────────────────────────────────── */
+
+	/**
+	 * A manual sync answers only when it is done, which can take most of a
+	 * minute. Until then the pressed button says so, and neither can be
+	 * pressed again.
+	 */
+	function wireSyncButtons() {
+		var forms = document.querySelectorAll(".jobo-sync-form");
+
+		Array.prototype.forEach.call(forms, function (form) {
+			var button = form.querySelector("button");
+			var label = button.textContent;
+
+			form.addEventListener("submit", function () {
+				Array.prototype.forEach.call(forms, function (other) {
+					other.querySelector("button").disabled = true;
+				});
+				button.setAttribute("aria-busy", "true");
+				button.textContent = t("syncing", "Syncing…");
+				var spinner = document.createElement("span");
+				spinner.className = "jobo-spinner";
+				spinner.setAttribute("aria-hidden", "true");
+				button.insertBefore(spinner, button.firstChild);
+			});
+
+			// Back to a page the browser kept: the sync it was waiting for is over.
+			window.addEventListener("pageshow", function (event) {
+				if (event.persisted) {
+					button.disabled = false;
+					button.removeAttribute("aria-busy");
+					button.textContent = label;
+				}
+			});
+		});
+	}
+
 	function init() {
+		wireSyncButtons();
 		mountLocations();
 		mountSources();
 		mountPickers();

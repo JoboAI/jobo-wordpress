@@ -130,6 +130,8 @@ class Jobo_Plugin {
 			),
 			'savedLocations' => $location_lines,
 			'savedSources'   => array_values( (array) $settings['sources'] ),
+			// Without a key no field has suggestions, which is not "no matches".
+			'connected'      => '' !== (string) $settings['api_key'],
 			'languages'      => array_map(
 				static function ( $code, $name ) {
 					return array(
@@ -146,9 +148,11 @@ class Jobo_Plugin {
 				'sourcesPlaceholder'   => __( 'Type to filter sources, for example greenhouse', 'jobo-job-board' ),
 				'sourcesAriaLabel'     => __( 'Sources', 'jobo-job-board' ),
 				'noMatches'            => __( 'No matches', 'jobo-job-board' ),
+				'connectFirst'         => __( 'Connect this site to Jobo to see suggestions', 'jobo-job-board' ),
+				'syncing'              => __( 'Syncing…', 'jobo-job-board' ),
 				'connected'            => __( 'Connected', 'jobo-job-board' ),
 				/* translators: 1: wallet balance in dollars, 2: credit count. */
-				'connectedCredits'     => __( 'Connected — wallet balance $%1$s (%2$s credits)', 'jobo-job-board' ),
+				'connectedCredits'     => __( 'Connected. Wallet balance: $%1$s (%2$s credits)', 'jobo-job-board' ),
 				'connectionFailed'     => __( 'The connection test failed.', 'jobo-job-board' ),
 				/* translators: %d: HTTP status code. */
 				'requestFailed'        => __( 'The request failed (HTTP %d).', 'jobo-job-board' ),

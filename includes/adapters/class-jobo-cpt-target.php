@@ -82,12 +82,109 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 	}
 
 	/**
-	 * Front-end hooks for this post type's single view. Registered on every
-	 * load like the post type, and inert on any other page.
+	 * Front-end hooks for this post type. Registered on every load like the
+	 * post type, and inert on any address that is not its own.
 	 */
 	public static function register_front_end(): void {
+		add_filter( 'request', array( __CLASS__, 'prefer_site_page' ) );
+		add_filter( 'get_the_archive_title_prefix', array( __CLASS__, 'filter_archive_title_prefix' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_listing_style' ) );
 		add_filter( 'the_content', array( __CLASS__, 'filter_content' ) );
 		add_action( 'wp_head', array( __CLASS__, 'print_structured_data' ) );
+	}
+
+	/**
+	 * Let a page of the site's own win over this post type at the same address.
+	 *
+	 * The post type claims /jobs/ and everything below it, which is also where
+	 * many sites keep a page called Jobs. WordPress matches a post type's
+	 * addresses before pages, so that page would never be shown. When a request
+	 * matched one of this post type's rules and a page has the same path, the
+	 * request goes to the page.
+	 *
+	 * Decided per request, not by changing the rules: those are stored, and an
+	 * update does not run the activation hook that would rebuild them. It also
+	 * takes effect the moment a page is published, renamed or removed.
+	 *
+	 * Two things stay the post type's: a published job's own address, and the
+	 * feed of jobs at /jobs/feed/.
+	 *
+	 * @param mixed $vars Query variables of the request.
+	 * @return mixed
+	 */
+	public static function prefer_site_page( $vars ) {
+		global $wp, $wp_rewrite;
+
+		// No rule matched: an admin screen, or plain permalinks, where a page
+		// and this post type cannot share an address.
+		if ( ! is_array( $vars ) || empty( $wp->matched_rule ) ) {
+			return $vars;
+		}
+
+		$type = get_post_type_object( self::POST_TYPE );
+		$base = $type && is_array( $type->rewrite ) ? substr( (string) $wp_rewrite->front, 1 ) . $type->rewrite['slug'] : '';
+		if ( '' === $base || 0 !== strpos( (string) $wp->matched_rule, $base . '/' ) ) {
+			return $vars;
+		}
+
+		if ( isset( $vars[ self::POST_TYPE ] ) ) {
+			$job = get_page_by_path( (string) $vars[ self::POST_TYPE ], OBJECT, array( self::POST_TYPE ) );
+			if ( $job && 'publish' === $job->post_status ) {
+				return $vars;
+			}
+		} elseif ( isset( $vars['feed'] ) && ! isset( $vars['attachment'] ) ) {
+			return $vars;
+		}
+
+		$page = self::page_request( $wp_rewrite->root . $wp->request, (array) $wp_rewrite->wp_rewrite_rules() );
+		if ( null === $page ) {
+			return $vars;
+		}
+
+		// Swap what the post type's rule asked for; keep the rest, such as a
+		// variable in the address's query string.
+		parse_str( (string) $wp->matched_query, $claimed );
+		unset( $vars['post_type'], $vars['name'] );
+
+		return array_diff_key( $vars, $claimed ) + $page;
+	}
+
+	/**
+	 * What WordPress would ask for if this path were a page's, or null when no
+	 * page the visitor may see has it. The site's own rules for pages read the
+	 * path, so page 2 of a long page, comment pages and embeds work as on any
+	 * other page.
+	 *
+	 * @param string               $path  Requested path, without outer slashes.
+	 * @param array<string,string> $rules The site's rewrite rules.
+	 * @return array<string,mixed>|null
+	 */
+	private static function page_request( string $path, array $rules ): ?array {
+		foreach ( $rules as $rule => $query ) {
+			if ( false === strpos( (string) $query, 'pagename=' ) || ! preg_match( "#^$rule#", $path, $matches ) ) {
+				continue;
+			}
+
+			parse_str( WP_MatchesMapRegex::apply( (string) preg_replace( '/^.+\?/', '', (string) $query ), $matches ), $vars );
+
+			$page = get_page_by_path( (string) ( $vars['pagename'] ?? '' ), OBJECT, array( 'page' ) );
+			if ( ! $page ) {
+				continue;
+			}
+
+			// The front page's address is the home page, so nothing hides it.
+			if ( 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === (int) $page->ID ) {
+				return null;
+			}
+
+			// A private page is there for those who may read it, as WordPress
+			// has it; everyone else keeps the list of jobs.
+			$visible = 'publish' === $page->post_status || ( 'private' === $page->post_status && current_user_can( 'read_post', $page->ID ) );
+
+			return $visible ? $vars : null;
+		}
+
+		return null;
 	}
 
 	/**
@@ -128,6 +225,27 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 		}
 
 		delete_post_meta( $post_id, self::META_EXPIRED );
+	}
+
+	/**
+	 * "Jobs" as the heading of the list of jobs, not "Archives: Jobs".
+	 *
+	 * @param mixed $prefix The prefix WordPress puts before an archive's title.
+	 * @return mixed
+	 */
+	public static function filter_archive_title_prefix( $prefix ) {
+		return is_post_type_archive( self::POST_TYPE ) ? '' : $prefix;
+	}
+
+	/**
+	 * The details block's layout, on a listing's own page only. Its selectors
+	 * have no specificity, so any rule of the theme's wins, and colors and type
+	 * come from the theme.
+	 */
+	public static function enqueue_listing_style(): void {
+		if ( is_singular( self::POST_TYPE ) ) {
+			wp_enqueue_style( 'jobo-jobs-listing', plugins_url( 'assets/listing.css', JOBO_JOBS_FILE ), array(), JOBO_JOBS_VERSION );
+		}
 	}
 
 	/**
@@ -249,7 +367,7 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 		$location = implode(
 			' · ',
 			array_filter(
-				array( (string) ( $fields['location'] ?? '' ), (string) ( $fields['workplace_type'] ?? '' ) ),
+				array( (string) ( $fields['location'] ?? '' ), Jobo_Settings::choice_label( (string) ( $fields['workplace_type'] ?? '' ) ) ),
 				'strlen'
 			)
 		);
@@ -258,7 +376,7 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 			array(
 				__( 'Company', 'jobo-job-board' )         => (string) ( $fields['company_name'] ?? '' ),
 				__( 'Location', 'jobo-job-board' )        => $location,
-				__( 'Employment type', 'jobo-job-board' ) => (string) ( $fields['employment_type'] ?? '' ),
+				__( 'Employment type', 'jobo-job-board' ) => Jobo_Settings::choice_label( (string) ( $fields['employment_type'] ?? '' ) ),
 				__( 'Salary', 'jobo-job-board' )          => self::format_salary( $fields ),
 			),
 			'strlen'
@@ -284,7 +402,7 @@ class Jobo_CPT_Target extends Jobo_Abstract_Target {
 		if ( $closed ) {
 			$html .= '<p class="jobo-job-closed">' . esc_html__( 'This job is no longer open.', 'jobo-job-board' ) . '</p>';
 		} elseif ( '' !== $apply ) {
-			$html .= '<p class="jobo-job-apply"><a class="jobo-job-apply-link" href="' . esc_url( $apply ) . '" target="_blank" rel="nofollow noopener">'
+			$html .= '<p class="jobo-job-apply"><a class="jobo-job-apply-link wp-element-button" href="' . esc_url( $apply ) . '" target="_blank" rel="nofollow noopener">'
 				. esc_html__( 'Apply for this job', 'jobo-job-board' )
 				. '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'jobo-job-board' ) . '</span></a></p>';
 		}

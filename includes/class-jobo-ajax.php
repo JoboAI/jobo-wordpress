@@ -375,11 +375,12 @@ class Jobo_Ajax {
 		try {
 			$client->verify();
 		} catch ( Jobo_Api_Exception $e ) {
-			// Message is esc_html()'d at construction inside the client.
+			// The client escapes its messages for HTML. This one is shown as
+			// plain text, where an apostrophe would read "&#039;".
 			wp_send_json_error(
 				array(
 					'ok'      => false,
-					'message' => $e->getMessage(),
+					'message' => wp_specialchars_decode( $e->getMessage(), ENT_QUOTES ),
 				)
 			);
 			return; // Unreachable; keeps static analysis honest.

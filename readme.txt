@@ -4,7 +4,7 @@ Tags: job board, job listings, career site, jobs, recruitment
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.4.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -107,6 +107,13 @@ Jobo's [terms of service](https://jobo.world/terms) and [privacy policy](https:/
 
 == Changelog ==
 
+= 0.4.2 =
+* Fixed: a page of your own at /jobs/ is shown again. Until now the plugin's list of jobs took that address. Pages below it work too, and each job keeps its address.
+* The settings screen is redesigned: even spacing, readable option names, a Save button that stays in view, and a layout that fits phones and right-to-left languages.
+* The built-in job page sets out the job's details in rows and shows the apply link as a button, in your theme's own fonts and colors.
+* Fixed: a place typed by hand, such as Bavaria, Germany, was split at the comma.
+* Fixed: a failed sync or a refused key was reported more than once on the settings screen.
+
 = 0.4.1 =
 * Renamed to Jobo – Job Board & Career Site Jobs.
 * The result of a sync or a sign-in is kept on your site, not passed in the page address.
@@ -132,6 +139,9 @@ Jobo's [terms of service](https://jobo.world/terms) and [privacy policy](https:/
 * The settings screen shows the connected account, with a **Disconnect** button that revokes the site's key.
 
 == Upgrade Notice ==
+
+= 0.4.2 =
+A page of your own at /jobs/ is shown again, and the settings screen is easier to read. Nothing to set up.
 
 = 0.4.1 =
 New name: Jobo – Job Board & Career Site Jobs. Syncing works as before.
