@@ -16,6 +16,12 @@ Fill your job board automatically from millions of live jobs across 200+ ATS pla
 
 Works with **WP Job Manager** out of the box, writing the same fields your theme already renders. No WP Job Manager? The plugin ships its own job post type, with an apply link and JobPosting structured data on each listing, so it works on any site.
 
+= Watch it set up =
+
+Four minutes, from installing the plugin to a jobs page that fills itself:
+
+https://www.youtube.com/watch?v=yi85STWavqo
+
 = Why this is different from a generic importer =
 
 Most job importers hand you a CSV or an RSS feed and leave the hard parts to you. This one is built around the two things that actually keep a board healthy:
