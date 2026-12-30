@@ -4,7 +4,7 @@ Tags: job board, job listings, career site, jobs, recruitment
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.2
+Stable tag: 0.4.3
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -113,6 +113,9 @@ Jobo's [terms of service](https://jobo.world/terms) and [privacy policy](https:/
 
 == Changelog ==
 
+= 0.4.3 =
+* The description links a video that shows how to add a jobs page to a WordPress site. The plugin works as before.
+
 = 0.4.2 =
 * Fixed: a page of your own at /jobs/ is shown again. Until now the plugin's list of jobs took that address. Pages below it work too, and each job keeps its address.
 * The settings screen is redesigned: even spacing, readable option names, a Save button that stays in view, and a layout that fits phones and right-to-left languages.
@@ -145,6 +148,9 @@ Jobo's [terms of service](https://jobo.world/terms) and [privacy policy](https:/
 * The settings screen shows the connected account, with a **Disconnect** button that revokes the site's key.
 
 == Upgrade Notice ==
+
+= 0.4.3 =
+Adds a video tutorial to the description. The plugin works as before.
 
 = 0.4.2 =
 A page of your own at /jobs/ is shown again, and the settings screen is easier to read. Nothing to set up.
