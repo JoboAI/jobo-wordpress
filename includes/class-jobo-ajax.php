@@ -363,7 +363,7 @@ class Jobo_Ajax {
 
 		if ( ! Jobo_Client::is_valid_key_format( $key ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'That does not look like a Jobo API key. Keys begin with jbe_live_ or jbe_test_ and are 74 characters long.', 'jobo-job-board' ) ),
+				array( 'message' => __( 'That does not look like a Jobo API key. Keys begin with jbe_live_ and are 74 characters long.', 'jobo-job-board' ) ),
 				400
 			);
 		}

@@ -394,7 +394,7 @@ foreach ( get_settings_errors( Jobo_Settings::OPTION_NAME ) as $jobo_settings_er
 							<span id="jobo-test-spinner" class="jobo-spinner" hidden aria-hidden="true"></span>
 						</div>
 						<p id="jobo-key-format-help" class="jobo-help jobo-help--critical" hidden>
-							<?php esc_html_e( 'That does not look like a Jobo API key. Keys begin with jbe_live_ or jbe_test_ and are 74 characters long.', 'jobo-job-board' ); ?>
+							<?php esc_html_e( 'That does not look like a Jobo API key. Keys begin with jbe_live_ and are 74 characters long.', 'jobo-job-board' ); ?>
 						</p>
 						<p id="jobo-test-result" class="jobo-test-result" hidden aria-live="polite"></p>
 						<p class="jobo-field-desc">
